@@ -12,7 +12,7 @@ local Game = {
     me = function() return "me" end, vehicle = function() return "car" end, stands = function() return true end,
     trouble = function() return nil end, minute = function() return 1035 end,
 }
-local Lines = require("car-sleep/lines")(Game, Night)
+local Lines = require("car-sleep/lines")(Game, Night, require("car-sleep/words"))
 local asked, enough, since = 0, 0, 0
 vise.on_tick(function(dt)
     since += dt
@@ -83,4 +83,58 @@ T.test("a PlayStation controller gets its own signs", function()
     local own = signs()
     T.truthy(own > xbox, "the same signs")
     T.truthy(own < 300, "too many pieces")
+end)
+T.test("the options open from the lines and are kept", function()
+    local Words = require("car-sleep/words")
+    sony = false
+    Lines.open("me", "car") T.wait(100)
+    T.press("O") T.wait(300)
+    T.truthy(Lines.is_open(), "the page did not open")
+    T.press("RIGHT") T.wait(200)
+    T.equal(Words.get("hint"), "always")
+    T.press("DOWN") T.wait(200) T.press("LEFT") T.wait(200)
+    T.equal(Words.get("signs"), "playstation")
+    T.press("BACK") T.wait(600)
+    T.equal(Lines.is_open(), false)
+    T.equal(started, 1)
+end)
+T.test("the hint comes five times, always or never", function()
+    local Words = require("car-sleep/words")
+    local function times(): number
+        local n = 0
+        for _ = 1, 8 do
+            if Words.hints() then n += 1 end
+            Lines.offer(true) Lines.offer(false)
+        end
+        return n
+    end
+    Words.set("hint", "never") T.equal(times(), 0)
+    Words.set("hint", "first") T.equal(times(), 5)
+    Words.set("hint", "always") T.equal(times(), 8)
+    Words.set("hint", "first") T.equal(times(), 0)
+end)
+T.test("the game's language is taken, or the chosen one", function()
+    local Words = require("car-sleep/words")
+    Words.set("tongue", "en") T.equal(Words.of("sleep"), "SLEEP")
+    Words.set("tongue", "de") T.equal(Words.of("morning"), "SCHLAFEN BIS 8:00")
+end)
+T.test("every language has every word, in letters that can be drawn", function()
+    local Words = require("car-sleep/words")
+    local keys = { "sleep", "hold", "alarm", "options", "back", "morning", "midday", "evening", "night", "page", "hint", "hint_more",
+        "always", "first", "never", "signs", "signs_more", "tongue" }
+    for _, tongue in Words.TONGUES do
+        Words.set("tongue", tongue)
+        for _, key in { "title", "cops", "mission" } do
+            T.equal(type(Words.of(key)), "string")
+        end
+        for _, key in keys do
+            local word = Words.of(key)
+            T.equal(type(word), "string", tongue .. " " .. key)
+            for _, c in { "é", "è", "à", "ç", "ö", "ü", "ä", "ñ" } do
+                word = string.gsub(word, c, "")
+            end
+            T.equal(string.find(word, "[\128-\255]"), nil, tongue .. " " .. key)
+        end
+    end
+    Words.set("tongue", "auto")
 end)

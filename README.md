@@ -25,7 +25,12 @@ It does not save the game.
 | Sleep, while the vehicle stands | N | hold X | hold Square |
 | Choose the alarm | Up / Down | D-pad | D-pad |
 | Fall asleep, skip the night | Space or Enter | A | Cross |
+| Options | O | Y | Triangle |
 | Back | Ctrl or Backspace | B | Circle |
+
+The options are in the sleep menu: turn the hint at the bottom right off, choose Xbox or PlayStation buttons, and pick the language.
+
+Languages: English, Spanish, German, French, Italian, Portuguese (Brazil), Polish.
 
 ## Good to know
 

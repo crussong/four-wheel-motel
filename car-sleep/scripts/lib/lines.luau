@@ -11,17 +11,18 @@ Input.bind("up", { "UP" })
 Input.bind("down", { "DOWN" })
 Input.bind("accept", { "SPACE", "RETURN" })
 Input.bind("back", { "CTRL", "BACK" })
+Input.bind("extra", { "O" })
 
 local DAY = 1440
 local TIRED = 180 -- minutes; what it offers first is at least that far away
-local ALARMS = { { "MORNING", 8 * 60 }, { "MIDDAY", 12 * 60 }, { "EVENING", 18 * 60 }, { "NIGHT", 0 } }
+local ALARMS = { { "morning", 8 * 60 }, { "midday", 12 * 60 }, { "evening", 18 * 60 }, { "night", 0 } }
 
 -- From the right and the lower edge of the screen.
 local KEY_X, WORD_X = 54, 80 -- the middle of the keys, the end of the words
 local KEY, KEY_ROUND = 28, 5
 local CAP = 18.6 -- how high the letters are
 local FIRST, STEP = 43, 52 -- the middle of the lowest line, and the next one above it
-local PILL_X, PILL_Y, PILL_H, PILL_PAD, PILL_CAP = 32, 217, 50, 20, 18
+local PILL_X, PILL_Y, PILL_H, PILL_PAD, PILL_CAP = 32, 269, 50, 20, 18
 
 -- On a controller X (on a PlayStation one the square) is held for so long. Driving does not need it, and a short press stays the game's own.
 local HOLD = 0.5
@@ -29,18 +30,20 @@ local HOLD = 0.5
 local KEYS = { "F", "SPACE", "X", "W", "A", "S", "D", "E", "Q", "R", "N", "SHIFT", "CTRL", "RETURN", "BACK", "UP", "DOWN", "LEFT", "RIGHT" }
 local PADS = { "X", "A", "B", "Y", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT" }
 
-local SHAPES = { btn_a = true, btn_b = true, btn_x = true }
+local SHAPES = { btn_a = true, btn_b = true, btn_x = true, btn_y = true }
 
 local BAR = 204 -- a bit higher than the map in the corner reaches
 local WHITE, INK, BLACK = { 249, 249, 249, 1 }, { 6, 6, 8, 1 }, { 0, 0, 0, 1 }
 local BOX, MINT = { 38, 38, 46, 0.78 }, { 100, 240, 214, 1 }
 
-return function(Game: any, Night: any): any
+return function(Game: any, Night: any, Words: any): any
     local Lines = {}
     local page: any = { blur = false }
     local ped, vehicle: any = nil, nil
     local alarm = 1
     local on_pad = false -- what was used last
+    local options: any = nil -- the page of options, while it is open
+    local want_options = false
 
     -- ---------- drawing ----------
 
@@ -68,6 +71,12 @@ return function(Game: any, Night: any): any
         elseif button == "btn_x" then
             Draw.rect(x - 7.5, y - 7.5, 15, 15, INK)
             Draw.rect(x - 5, y - 5, 10, 10, WHITE)
+        elseif button == "btn_y" then
+            for i = 0, 8 do
+                Draw.rect(x - i * 0.95 - 1.2, y - 8.5 + i * 1.5, 2.4, 2, INK)
+                Draw.rect(x + i * 0.95 - 1.2, y - 8.5 + i * 1.5, 2.4, 2, INK)
+            end
+            Draw.rect(x - 8.8, y + 3.5, 17.6, 2, INK)
         else
             for i = -6, 6 do
                 Draw.rect(x + i * 1.1 - 1.7, y + i * 1.1 - 0.7, 3.4, 1.4, INK)
@@ -75,10 +84,14 @@ return function(Game: any, Night: any): any
             end
         end
     end
+    local function sony(): boolean
+        local signs = Words.get("signs")
+        return signs == "playstation" or signs == "auto" and Game.sony()
+    end
     -- key: what is written on it; "updown" for the two arrows. button: the same on a controller.
     local function sign(key: string, button: string, middle: number)
         local x, y = Draw.width() - KEY_X, middle
-        if Input.device() == "pad" and SHAPES[button] and Game.sony() then
+        if Input.device() == "pad" and SHAPES[button] and sony() then
             shape(button, x, y)
             return
         end
@@ -121,7 +134,8 @@ return function(Game: any, Night: any): any
     -- middle: how far above the lower edge.
     local function clock(minute: number, middle: number?)
         local h = minute // 60
-        local text = string.format("%d:%02d %s", (h + 11) % 12 + 1, minute % 60, if h < 12 then "am" else "pm")
+        local text = if Words.tongue() ~= "en" then string.format("%d:%02d", h, minute % 60)
+            else string.format("%d:%02d %s", (h + 11) % 12 + 1, minute % 60, if h < 12 then "am" else "pm")
         local size = Draw.cap_size(PILL_CAP, "plain")
         local w = Draw.measure(text, size, "plain") + PILL_PAD * 2
         local x, y = Draw.width() - PILL_X - w, Draw.height() - (middle or PILL_Y) - PILL_H / 2
@@ -131,8 +145,8 @@ return function(Game: any, Night: any): any
 
     -- ---------- at the bed ----------
 
-    function Lines.say(text: string)
-        pcall(GameUI.hint, "Sleep", text, 4)
+    function Lines.say(text: string) -- a word of words.luau
+        pcall(GameUI.hint, Words.of("title"), Words.of(text), 4)
     end
 
     function Lines.open(me: any, car: any)
@@ -152,12 +166,31 @@ return function(Game: any, Night: any): any
         UI.focus(page)
     end
     function Lines.is_open(): boolean
-        return UI.is_open(page)
+        return UI.is_open(page) or options ~= nil and UI.is_open(options)
     end
     function Lines.close()
         if UI.is_open(page) then
             UI.unfocus(page)
         end
+        if options and UI.is_open(options) then
+            options:close()
+        end
+        options, want_options = nil, false
+    end
+
+    local function show_options()
+        local function row(key: string, label: string, names: { string }, values: { string }, more: string?): any
+            return UI.choice(Words.of(label), names, table.find(values, Words.get(key)), function(_name: string, i: number)
+                Words.set(key, values[i])
+            end, { desc = more })
+        end
+        local auto = "Auto"
+        options = UI.page({ title = "Four Wheel Motel", tabs = { { name = Words.of("page"), rows = {
+            row("hint", "hint", { Words.of("first"), Words.of("always"), Words.of("never") }, Words.HINTS, Words.of("hint_more")),
+            row("signs", "signs", { auto, "Xbox", "PlayStation" }, Words.SIGNS, Words.of("signs_more")),
+            row("tongue", "tongue", { auto, "English", "Español", "Deutsch", "Français", "Italiano", "PT-BR", "Polski" }, Words.TONGUES),
+        } } } })
+        options:open()
     end
 
     function page.update(_self: any, _dt: number): boolean
@@ -173,6 +206,10 @@ return function(Game: any, Night: any): any
         if Input.pressed("back") then
             return false
         end
+        if Input.pressed("extra") then
+            want_options = true
+            return false
+        end
         local way = if Input.pressed("down") then 1 elseif Input.pressed("up") then -1 else 0
         alarm = (alarm - 1 + way) % #ALARMS + 1
         if Input.pressed("accept") then
@@ -184,16 +221,24 @@ return function(Game: any, Night: any): any
 
     function page.draw(_self: any, _on_top: boolean)
         clock(Game.minute() or 0)
-        line(2, "ALARM", "updown", "btn_dpad")
-        local left, middle = line(1, "SLEEP UNTIL " .. ALARMS[alarm][1], "Space", "btn_a")
+        line(3, Words.of("alarm"), "updown", "btn_dpad")
+        local left, middle = line(2, Words.of(ALARMS[alarm][1]), "Space", "btn_a")
         energy(left - 25, middle)
-        line(0, "BACK", "Ctrl", "btn_b")
+        line(1, Words.of("options"), "O", "btn_y")
+        line(0, Words.of("back"), "Ctrl", "btn_b")
     end
 
     -- ---------- before and during the night ----------
 
     local offered = false
+    local allowed = false
     function Lines.offer(on: boolean)
+        if on and not offered then
+            allowed = Words.hints()
+            if allowed then
+                Words.hinted()
+            end
+        end
         offered = on
     end
     UI.hud(function(_dt: number)
@@ -209,9 +254,9 @@ return function(Game: any, Night: any): any
         local minute = Night.passing()
         if minute then
             clock(minute, BAR / 2)
-        elseif offered then
+        elseif offered and allowed then
             Input.set_device(if on_pad then "pad" else "keyboard")
-            line(0, if on_pad then "HOLD TO SLEEP" else "SLEEP", "N", "btn_x")
+            line(0, Words.of(if on_pad then "hold" else "sleep"), "N", "btn_x")
         end
     end)
 
@@ -275,6 +320,10 @@ return function(Game: any, Night: any): any
     end
     function Lines.tick(dt: number)
         UI.tick(dt)
+        if want_options then
+            want_options = false
+            show_options()
+        end
     end
 
     return Lines

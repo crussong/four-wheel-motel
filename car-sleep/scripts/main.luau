@@ -6,7 +6,7 @@ local Game = require("@/game")
 local Pose = require("@/pose")
 local Sound = require("@/sound")
 local Night = require("@/night")(Game, Pose, require("@/views"), Sound, require("@/evening")(Game), require("@/rain")(Game, Sound))
-local Lines = require("@/lines")(Game, Night)
+local Lines = require("@/lines")(Game, Night, require("@/words"))
 
 local LOOK_EVERY = 0.25 -- seconds
 local PARKED = 2.5 -- seconds a vehicle stands before the line comes

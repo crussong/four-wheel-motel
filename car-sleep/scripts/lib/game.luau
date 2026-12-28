@@ -59,13 +59,13 @@ function Game.drives(ped: any, vehicle: any): boolean
     return try("VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32->h", vehicle, -1) == ped
 end
 
--- Why it is no time to sleep, nothing when it is.
+-- Why it is no time to sleep (a word of words.luau), nothing when it is.
 function Game.trouble(ped: any): string?
     if (try("PLAYER::GET_PLAYER_WANTED_LEVEL", "h->i32", ped) or 0) > 0 then
-        return "Lose the cops first"
+        return "cops"
     end
     if try("VISE::_IS_MISSION_ACTIVE", "->b") == true or try("ANIMSCENE::_IS_CUTSCENE_PLAYING", "->b") == true then
-        return "Not during a mission"
+        return "mission"
     end
     return nil
 end
