@@ -1,6 +1,6 @@
 --!strict
--- Four Wheel Motel: sleeping in a vehicle as in your own bed. Stop, press N, set the alarm; a yawn, it gets dark, the hours go
--- by, the phone buzzes and you wake up rested. It does not save the game.
+-- Four Wheel Motel: sleeping in a vehicle as in your own bed. Stop, press N (on a controller hold X), set the alarm; a yawn,
+-- it gets dark, the hours go by, the phone buzzes and you wake up rested. It does not save the game.
 
 local Game = require("@/game")
 local Pose = require("@/pose")
@@ -33,11 +33,12 @@ vise.on_tick(function(dt: number)
     if since >= LOOK_EVERY then
         since = 0
         look()
+        Lines.look()
     end
     local parked = car ~= nil and stood > LOOK_EVERY * 2 and not Night.on() and not Lines.is_open()
     Lines.offer(parked and stood > PARKED and stood < PARKED + SHOWN)
     Lines.tick(dt)
-    if Lines.asked() and parked and me then
+    if Lines.asked(dt) and parked and me then
         local trouble = Game.trouble(me)
         if trouble then
             Lines.say(trouble)

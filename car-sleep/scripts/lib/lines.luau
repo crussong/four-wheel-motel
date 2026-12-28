@@ -23,6 +23,14 @@ local CAP = 18.6 -- how high the letters are
 local FIRST, STEP = 43, 52 -- the middle of the lowest line, and the next one above it
 local PILL_X, PILL_Y, PILL_H, PILL_PAD, PILL_CAP = 32, 217, 50, 20, 18
 
+-- On a controller X (on a PlayStation one the square) is held for so long. Driving does not need it, and a short press stays the game's own.
+local HOLD = 0.5
+-- A launcher or a helper may press the buttons of a controller for these keys: then it is no controller.
+local KEYS = { "F", "SPACE", "X", "W", "A", "S", "D", "E", "Q", "R", "N", "SHIFT", "CTRL", "RETURN", "BACK", "UP", "DOWN", "LEFT", "RIGHT" }
+local PADS = { "X", "A", "B", "Y", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT" }
+
+local SHAPES = { btn_a = true, btn_b = true, btn_x = true }
+
 local BAR = 204 -- a bit higher than the map in the corner reaches
 local WHITE, INK, BLACK = { 249, 249, 249, 1 }, { 6, 6, 8, 1 }, { 0, 0, 0, 1 }
 local BOX, MINT = { 38, 38, 46, 0.78 }, { 100, 240, 214, 1 }
@@ -32,6 +40,7 @@ return function(Game: any, Night: any): any
     local page: any = { blur = false }
     local ped, vehicle: any = nil, nil
     local alarm = 1
+    local on_pad = false -- what was used last
 
     -- ---------- drawing ----------
 
@@ -50,9 +59,29 @@ return function(Game: any, Night: any): any
             Draw.rect(x - 1 - i, if way > 0 then tip + i else tip - i - 1, 2 + i * 2, 1.2, INK)
         end
     end
+    -- The signs of a PlayStation controller; the kit only has those of the Xbox.
+    local function shape(button: string, x: number, y: number)
+        Draw.shape("circle", x - 13.5, y - 13.5, 27, 27, WHITE)
+        if button == "btn_b" then
+            Draw.shape("circle", x - 8.5, y - 8.5, 17, 17, INK)
+            Draw.shape("circle", x - 6, y - 6, 12, 12, WHITE)
+        elseif button == "btn_x" then
+            Draw.rect(x - 7.5, y - 7.5, 15, 15, INK)
+            Draw.rect(x - 5, y - 5, 10, 10, WHITE)
+        else
+            for i = -6, 6 do
+                Draw.rect(x + i * 1.1 - 1.7, y + i * 1.1 - 0.7, 3.4, 1.4, INK)
+                Draw.rect(x - i * 1.1 - 1.7, y + i * 1.1 - 0.7, 3.4, 1.4, INK)
+            end
+        end
+    end
     -- key: what is written on it; "updown" for the two arrows. button: the same on a controller.
     local function sign(key: string, button: string, middle: number)
         local x, y = Draw.width() - KEY_X, middle
+        if Input.device() == "pad" and SHAPES[button] and Game.sony() then
+            shape(button, x, y)
+            return
+        end
         if Input.device() == "pad" and Draw.has_icon(button) then
             local w, h = Draw.button_size(button, 30)
             Draw.icon(button, x - w / 2, y - h / 2, w, h)
@@ -112,6 +141,7 @@ return function(Game: any, Night: any): any
             return
         end
         ped, vehicle = me, car
+        Input.set_device(if on_pad then "pad" else "keyboard")
         local best = DAY * 2
         for i, a in ALARMS do
             local way = Night.length(now, a[2])
@@ -180,26 +210,68 @@ return function(Game: any, Night: any): any
         if minute then
             clock(minute, BAR / 2)
         elseif offered then
-            line(0, "SLEEP", "N", "")
+            Input.set_device(if on_pad then "pad" else "keyboard")
+            line(0, if on_pad then "HOLD TO SLEEP" else "SLEEP", "N", "btn_x")
         end
     end)
 
-    -- True once for each press: N, and what wakes you before the time. Asked in every tick; the kit reads no buttons without
-    -- a page.
+    -- True once for each press: N or X, and what wakes you before the time. Asked in every tick; the kit reads no buttons
+    -- without a page.
+    local function any_key(): boolean
+        for _, key in KEYS do
+            if vise.input.is_down(key) then
+                return true
+            end
+        end
+        return false
+    end
     local was: { [string]: boolean } = {}
-    local function pressed(name: string, keys: { string }): boolean
+    local function pressed(name: string, keys: { string }, buttons: { string }): boolean
         local before, down = was[name], false
         for _, key in keys do
             down = down or vise.input.is_down(key)
         end
+        for _, button in buttons do
+            down = down or vise.input.pad_is_down(button)
+        end
         was[name] = down
         return down and before == false
     end
-    function Lines.asked(): boolean
-        return pressed("nap", { "N" })
+    local held: number? = nil -- since when X is down, nothing after it has done its work or a key was in it
+    function Lines.asked(dt: number): boolean
+        if pressed("nap", { "N" }, {}) then
+            on_pad = false
+            return true
+        end
+        if not vise.input.pad_is_down("X") then
+            held = 0
+        elseif held then
+            held += dt
+            if any_key() then
+                held = nil
+            elseif held >= HOLD then
+                held, on_pad = nil, true
+                return true
+            end
+        end
+        return false
     end
     function Lines.enough(): boolean
-        return pressed("wake", { "SPACE", "RETURN", "CTRL", "BACK" })
+        return pressed("wake", { "SPACE", "RETURN", "CTRL", "BACK" }, { "A", "B" })
+    end
+    -- Now and then: whether a controller is used or the keys. Twice in a row, as a button may be let go later than its key.
+    local alone = 0
+    function Lines.look()
+        if any_key() then
+            on_pad, alone = false, 0
+            return
+        end
+        local used = math.abs(vise.input.pad_axis("LX")) > 0.4
+        for _, button in PADS do
+            used = used or vise.input.pad_is_down(button)
+        end
+        alone = if used then alone + 1 else 0
+        on_pad = on_pad or alone > 1
     end
     function Lines.tick(dt: number)
         UI.tick(dt)

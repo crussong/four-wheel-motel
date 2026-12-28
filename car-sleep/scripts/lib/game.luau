@@ -147,6 +147,12 @@ function Game.rain(): number
     return if type(much) == "number" then much else 0
 end
 
+-- Whether the controller is a PlayStation one.
+function Game.sony(): boolean
+    local kind = vise.input.pad_type()
+    return kind == "dualsense" or kind == "dualshock"
+end
+
 -- For this frame the game does not hear these buttons; looking around stays free.
 function Game.hands_off()
     for _, button in BUTTONS do

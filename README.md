@@ -2,7 +2,7 @@
 
 # Four Wheel Motel
 
-Sleep in your vehicle in GTA VI, story mode. Stop anywhere, press **N**, set the alarm and doze off, as in your own bed.
+Sleep in your vehicle in GTA VI, story mode. Stop anywhere, press **N** (or hold **X** / **Square** on a controller), set the alarm and doze off, as in your own bed.
 
 - **Four alarms:** morning 08:00, midday 12:00, evening 18:00, night 00:00
 - **A real evening:** windows and roof close, the light goes out, a yawn, then sleep. Passengers sleep too.
@@ -18,14 +18,14 @@ It does not save the game.
 2. Copy the folder `car-sleep` into VISE's `packages` folder.
 3. Start the game.
 
-## Keys
+## Controls
 
-| Key | What it does |
-| --- | --- |
-| N | Sleep, while the vehicle stands |
-| Up / Down | Choose the alarm |
-| Space or Enter | Fall asleep |
-| Ctrl or Backspace | Back |
+| | Keyboard | Xbox | PlayStation |
+| --- | --- | --- | --- |
+| Sleep, while the vehicle stands | N | hold X | hold Square |
+| Choose the alarm | Up / Down | D-pad | D-pad |
+| Fall asleep, skip the night | Space or Enter | A | Cross |
+| Back | Ctrl or Backspace | B | Circle |
 
 ## Good to know
 
