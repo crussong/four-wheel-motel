@@ -1,12 +1,13 @@
 --!strict
--- Four Wheel Motel: sleeping in a vehicle as in your own bed. Stop, press N (on a controller hold X), set the alarm; a yawn,
+-- Four Wheel Motel: sleeping in a vehicle as in your own bed. Stop, press N (on a controller hold X; both can be changed), set the alarm; a yawn,
 -- it gets dark, the hours go by, the phone buzzes and you wake up rested. It does not save the game.
 
 local Game = require("@/game")
 local Pose = require("@/pose")
 local Sound = require("@/sound")
 local Night = require("@/night")(Game, Pose, require("@/views"), Sound, require("@/evening")(Game), require("@/rain")(Game, Sound))
-local Lines = require("@/lines")(Game, Night, require("@/words"))
+local Words = require("@/words")
+local Lines = require("@/lines")(Game, Night, Words)
 
 local LOOK_EVERY = 0.25 -- seconds
 local PARKED = 2.5 -- seconds a vehicle stands before the line comes
@@ -19,7 +20,7 @@ local me, car: any = nil, nil
 local function look()
     me = if Game.minute() then Game.me() else nil
     local now = if me then Game.vehicle(me) else nil
-    if now ~= car or not now or not Game.stands(now) then
+    if now ~= car or not now or not Game.stands(now) or Words.get("engine") == "off" and Game.engine(now) then
         stood = 0
     end
     car = now

@@ -15,6 +15,7 @@ local SETS: { [string]: Set } = {
         page = "Options", hint = "Sleep hint", hint_more = "The line at the bottom right when you stop. The key works without it.",
         always = "Always", first = "First few times", never = "Never",
         signs = "Controller buttons", signs_more = "Choose PlayStation if the game takes your controller for an Xbox one.", tongue = "Language",
+        button = "Sleep button", button_more = "The button you hold on a controller.", key = "Sleep key", engine = "Offer sleep", engine_any = "Whenever you stop", engine_off = "Engine off only",
     },
     es = {
         sleep = "DORMIR", hold = "MANTENER PARA DORMIR", alarm = "ALARMA", options = "OPCIONES", back = "VOLVER",
@@ -23,6 +24,7 @@ local SETS: { [string]: Set } = {
         page = "Opciones", hint = "Aviso para dormir", hint_more = "El texto abajo a la derecha al parar. La tecla funciona sin el aviso.",
         always = "Siempre", first = "Solo las primeras veces", never = "Nunca",
         signs = "Botones del mando", signs_more = "Elige PlayStation si el juego toma tu mando por uno de Xbox.", tongue = "Idioma",
+        button = "Dormir: mando", button_more = "El que mantienes pulsado en el mando.", key = "Dormir: tecla", engine = "Ofrecer dormir", engine_any = "Siempre al parar", engine_off = "Solo con el motor apagado",
     },
     de = {
         sleep = "SCHLAFEN", hold = "HALTEN ZUM SCHLAFEN", alarm = "WECKER", options = "OPTIONEN", back = "ABBRECHEN",
@@ -31,6 +33,7 @@ local SETS: { [string]: Set } = {
         page = "Optionen", hint = "Schlaf-Hinweis", hint_more = "Die Zeile unten rechts, wenn du anhältst. Die Taste geht auch ohne sie.",
         always = "Immer", first = "Nur die ersten Male", never = "Nie",
         signs = "Controller-Tasten", signs_more = "Nimm PlayStation, wenn das Spiel deinen Controller für einen von Xbox hält.", tongue = "Sprache",
+        button = "Schlaf-Knopf", button_more = "Diesen Knopf hältst du am Controller.", key = "Schlaf-Taste", engine = "Schlafen anbieten", engine_any = "Immer beim Anhalten", engine_off = "Nur bei Motor aus",
     },
     fr = {
         sleep = "DORMIR", hold = "MAINTENIR POUR DORMIR", alarm = "ALARME", options = "OPTIONS", back = "RETOUR",
@@ -39,6 +42,7 @@ local SETS: { [string]: Set } = {
         page = "Options", hint = "Rappel pour dormir", hint_more = "Le texte en bas à droite quand vous vous garez. La touche marche aussi sans lui.",
         always = "Toujours", first = "Les premières fois", never = "Jamais",
         signs = "Boutons de la manette", signs_more = "Choisissez PlayStation si le jeu prend votre manette pour une Xbox.", tongue = "Langue",
+        button = "Dormir : manette", button_more = "Le bouton à maintenir sur la manette.", key = "Dormir : touche", engine = "Proposer de dormir", engine_any = "Dès que vous vous garez", engine_off = "Moteur coupé seulement",
     },
     it = {
         sleep = "DORMI", hold = "TIENI PREMUTO PER DORMIRE", alarm = "SVEGLIA", options = "OPZIONI", back = "INDIETRO",
@@ -47,6 +51,7 @@ local SETS: { [string]: Set } = {
         page = "Opzioni", hint = "Avviso per dormire", hint_more = "La scritta in basso a destra quando ti fermi. Il tasto funziona anche senza.",
         always = "Sempre", first = "Solo le prime volte", never = "Mai",
         signs = "Tasti del controller", signs_more = "Scegli PlayStation se il gioco scambia il tuo controller per uno Xbox.", tongue = "Lingua",
+        button = "Dormire: controller", button_more = "Il tasto da tenere premuto sul controller.", key = "Dormire: tasto", engine = "Proponi di dormire", engine_any = "A ogni sosta", engine_off = "Solo a motore spento",
     },
     pt = {
         sleep = "DORMIR", hold = "SEGURE PARA DORMIR", alarm = "ALARME", options = "AJUSTES", back = "VOLTAR",
@@ -55,6 +60,7 @@ local SETS: { [string]: Set } = {
         page = "Ajustes", hint = "Aviso para dormir", hint_more = "O texto embaixo, no lado direito, ao parar. A tecla funciona sem ele.",
         always = "Sempre", first = "Nas primeiras vezes", never = "Nunca",
         signs = "Tipo de controle", signs_more = "Escolha PlayStation se o jogo tratar seu controle como um de Xbox.", tongue = "Idioma",
+        button = "Dormir: controle", button_more = "O que se segura no controle.", key = "Dormir: tecla", engine = "Oferecer dormir", engine_any = "Sempre que parar", engine_off = "Com o motor desligado",
     },
     pl = {
         sleep = "SEN", hold = "PRZYTRZYMAJ: SEN", alarm = "BUDZIK", options = "OPCJE", back = "WSTECZ",
@@ -63,6 +69,7 @@ local SETS: { [string]: Set } = {
         page = "Opcje", hint = "Napis o spaniu", hint_more = "Napis w prawym dolnym rogu po zatrzymaniu. Klawisz otwiera menu i bez niego.",
         always = "Zawsze", first = "Tylko kilka razy", never = "Nigdy",
         signs = "Przyciski pada", signs_more = "Wybierz PlayStation, gdy gra bierze pada za kontroler Xbox.", tongue = "Language",
+        button = "Sen: przycisk", button_more = "Ten przycisk trzymasz na padzie.", key = "Sen: klawisz", engine = "Kiedy sen", engine_any = "Po zatrzymaniu", engine_off = "Tylko bez silnika",
     },
 }
 -- What the game calls its language. Seen in its scripts so far: es-mx. The others are the usual names, and one it does not
@@ -79,6 +86,9 @@ end
 
 Words.HINTS = { "first", "always", "never" }
 Words.SIGNS = { "auto", "xbox", "playstation" }
+Words.BUTTONS = { "X", "A", "B", "Y" }
+Words.KEYS = { "N", "B", "J", "K", "L" }
+Words.ENGINES = { "any", "off" }
 Words.TONGUES = { "auto", "en", "es", "de", "fr", "it", "pt", "pl" }
 local FEW = 5 -- how often the hint is shown at first
 
@@ -88,6 +98,7 @@ local function kept(key: string, list: { string }): string
 end
 local chosen: { [string]: string } = {
     hint = kept("hint", Words.HINTS), signs = kept("signs", Words.SIGNS), tongue = kept("tongue", Words.TONGUES),
+    button = kept("button", Words.BUTTONS), key = kept("key", Words.KEYS), engine = kept("engine", Words.ENGINES),
 }
 local shown = tonumber(vise.storage.get("hints_shown")) or 0
 

@@ -28,7 +28,7 @@ It does not save the game.
 | Options | O | Y | Triangle |
 | Back | Ctrl or Backspace | B | Circle |
 
-The options are in the sleep menu: turn the hint at the bottom right off, choose Xbox or PlayStation buttons, and pick the language.
+The options are in the sleep menu: turn the hint at the bottom right off, choose Xbox or PlayStation buttons, change the sleep key and the sleep button, offer sleep only with the engine off, and pick the language.
 
 Languages: English, Spanish, German, French, Italian, Portuguese (Brazil), Polish.
 

@@ -24,10 +24,10 @@ local CAP = 18.6 -- how high the letters are
 local FIRST, STEP = 43, 52 -- the middle of the lowest line, and the next one above it
 local PILL_X, PILL_Y, PILL_H, PILL_PAD, PILL_CAP = 32, 269, 50, 20, 18
 
--- On a controller X (on a PlayStation one the square) is held for so long. Driving does not need it, and a short press stays the game's own.
+-- On a controller a button is held for so long, X (on a PlayStation one the square) unless you chose another. A short press stays the game's own.
 local HOLD = 0.5
 -- A launcher or a helper may press the buttons of a controller for these keys: then it is no controller.
-local KEYS = { "F", "SPACE", "X", "W", "A", "S", "D", "E", "Q", "R", "N", "SHIFT", "CTRL", "RETURN", "BACK", "UP", "DOWN", "LEFT", "RIGHT" }
+local KEYS = { "F", "SPACE", "X", "W", "A", "S", "D", "E", "Q", "R", "N", "B", "J", "K", "L", "SHIFT", "CTRL", "RETURN", "BACK", "UP", "DOWN", "LEFT", "RIGHT" }
 local PADS = { "X", "A", "B", "Y", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT" }
 
 local SHAPES = { btn_a = true, btn_b = true, btn_x = true, btn_y = true }
@@ -44,6 +44,7 @@ return function(Game: any, Night: any, Words: any): any
     local on_pad = false -- what was used last
     local options: any = nil -- the page of options, while it is open
     local want_options = false
+    local told = false
 
     -- ---------- drawing ----------
 
@@ -156,6 +157,10 @@ return function(Game: any, Night: any, Words: any): any
         end
         ped, vehicle = me, car
         Input.set_device(if on_pad then "pad" else "keyboard")
+        if on_pad and not told then
+            told = true
+            vise.log(string.format("Four Wheel Motel: a controller, taken as %s through %s", vise.input.pad_type(), vise.input.pad_backend()))
+        end
         local best = DAY * 2
         for i, a in ALARMS do
             local way = Night.length(now, a[2])
@@ -188,6 +193,9 @@ return function(Game: any, Night: any, Words: any): any
         options = UI.page({ title = "Four Wheel Motel", tabs = { { name = Words.of("page"), rows = {
             row("hint", "hint", { Words.of("first"), Words.of("always"), Words.of("never") }, Words.HINTS, Words.of("hint_more")),
             row("signs", "signs", { auto, "Xbox", "PlayStation" }, Words.SIGNS, Words.of("signs_more")),
+            row("button", "button", { "X / Square", "A / Cross", "B / Circle", "Y / Triangle" }, Words.BUTTONS, Words.of("button_more")),
+            row("key", "key", Words.KEYS, Words.KEYS),
+            row("engine", "engine", { Words.of("engine_any"), Words.of("engine_off") }, Words.ENGINES),
             row("tongue", "tongue", { auto, "English", "Español", "Deutsch", "Français", "Italiano", "PT-BR", "Polski" }, Words.TONGUES),
         } } } })
         options:open()
@@ -256,11 +264,11 @@ return function(Game: any, Night: any, Words: any): any
             clock(minute, BAR / 2)
         elseif offered and allowed then
             Input.set_device(if on_pad then "pad" else "keyboard")
-            line(0, Words.of(if on_pad then "hold" else "sleep"), "N", "btn_x")
+            line(0, Words.of(if on_pad then "hold" else "sleep"), Words.get("key"), "btn_" .. string.lower(Words.get("button")))
         end
     end)
 
-    -- True once for each press: N or X, and what wakes you before the time. Asked in every tick; the kit reads no buttons
+    -- True once for each press of the key or the button for it, and what wakes you before the time. Asked in every tick; the kit reads no buttons
     -- without a page.
     local function any_key(): boolean
         for _, key in KEYS do
@@ -282,13 +290,13 @@ return function(Game: any, Night: any, Words: any): any
         was[name] = down
         return down and before == false
     end
-    local held: number? = nil -- since when X is down, nothing after it has done its work or a key was in it
+    local held: number? = nil -- since when it is down, nothing after it has done its work or a key was in it
     function Lines.asked(dt: number): boolean
-        if pressed("nap", { "N" }, {}) then
+        if pressed("nap", { Words.get("key") }, {}) then
             on_pad = false
             return true
         end
-        if not vise.input.pad_is_down("X") then
+        if not vise.input.pad_is_down(Words.get("button")) then
             held = 0
         elseif held then
             held += dt

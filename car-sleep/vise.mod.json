@@ -2,7 +2,7 @@
   "schema": "vise.mod.v1",
   "id": "car-sleep",
   "name": "Four Wheel Motel",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "author": "Crussong",
   "description": "Sleep in your vehicle: stop, press N or hold X and set the alarm, as in your own bed.",
   "entry": "scripts/main.luau"

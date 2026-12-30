@@ -164,3 +164,23 @@ T.test("until midday", function()
     T.wait(31000)
     T.equal(T.calls(PUT, "i32,i32,i32,b")[1][1], 12)
 end)
+
+T.test("by choice only with the engine off", function()
+    local LINES = "PAD::DISABLE_CONTROL_ACTION" -- called as long as the lines are open
+    local function choose(way: string) -- on the page of options, five rows down
+        nap() T.press("O") T.wait(500)
+        for _ = 1, 4 do T.press("DOWN") T.wait(150) end
+        T.press(way) T.wait(150) T.press("BACK") T.wait(1000)
+    end
+    world() T.wait(1500) choose("RIGHT")
+    world() T.wait(1500) nap() T.wait(300)
+    T.assert_not_called(LINES)
+    T.fake("VEHICLE::GET_IS_VEHICLE_ENGINE_RUNNING", "b", false) T.wait(1500)
+    nap() T.wait(300)
+    T.assert_called(LINES)
+    T.press("BACK") T.wait(500)
+    choose("LEFT")
+    world() T.wait(1500) nap() T.wait(300)
+    T.assert_called(LINES)
+    T.press("BACK") T.wait(500)
+end)

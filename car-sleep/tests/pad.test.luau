@@ -84,6 +84,18 @@ T.test("a PlayStation controller gets its own signs", function()
     T.truthy(own > xbox, "the same signs")
     T.truthy(own < 300, "too many pieces")
 end)
+T.test("another button and another key", function()
+    local Words = require("car-sleep/words")
+    Words.set("button", "A") Words.set("key", "K")
+    local before = asked
+    T.pad_hold("X") T.wait(1000) T.pad_release("X") T.press("N") T.wait(200)
+    T.equal(asked, before)
+    T.pad_hold("A") T.wait(1000)
+    T.equal(asked, before + 1) T.truthy(Lines.is_open(), "chosen by the press that opened it") T.equal(started, 1)
+    T.pad_release("A") Lines.close() T.wait(100)
+    T.press("K") T.wait(100) T.equal(asked, before + 2)
+    Lines.close() Words.set("button", "X") Words.set("key", "N")
+end)
 T.test("the options open from the lines and are kept", function()
     local Words = require("car-sleep/words")
     sony = false
@@ -121,7 +133,7 @@ end)
 T.test("every language has every word, in letters that can be drawn", function()
     local Words = require("car-sleep/words")
     local keys = { "sleep", "hold", "alarm", "options", "back", "morning", "midday", "evening", "night", "page", "hint", "hint_more",
-        "always", "first", "never", "signs", "signs_more", "tongue" }
+        "always", "first", "never", "signs", "signs_more", "tongue", "button", "button_more", "key", "engine", "engine_any", "engine_off" }
     for _, tongue in Words.TONGUES do
         Words.set("tongue", tongue)
         for _, key in { "title", "cops", "mission" } do
